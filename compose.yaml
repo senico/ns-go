@@ -4,6 +4,23 @@ services:
     container_name: nsgo-app
     build: .
     env_file: .env
+    secrets:
+      - source: db_url
+        target: DB_URL
+      - source: llm_api_key
+        target: LLM_API_KEY
+      - source: dnac_username
+        target: DNAC_USERNAME
+      - source: dnac_password
+        target: DNAC_PASSWORD
+      - source: aci_username
+        target: ACI_USERNAME
+      - source: aci_password
+        target: ACI_PASSWORD
+      - source: ssh_username
+        target: SSH_USERNAME
+      - source: ssh_password
+        target: SSH_PASSWORD
     expose:
       - "8000"
     networks:
@@ -42,6 +59,24 @@ services:
   #     OAUTH2_PROXY_EMAIL_DOMAINS: "*"
   #   networks:
   #     - internal
+
+secrets:
+  db_url:
+    file: ./secrets/db_url.txt
+  llm_api_key:
+    file: ./secrets/llm_api_key.txt
+  dnac_username:
+    file: ./secrets/dnac_username.txt
+  dnac_password:
+    file: ./secrets/dnac_password.txt
+  aci_username:
+    file: ./secrets/aci_username.txt
+  aci_password:
+    file: ./secrets/aci_password.txt
+  ssh_username:
+    file: ./secrets/ssh_username.txt
+  ssh_password:
+    file: ./secrets/ssh_password.txt
 
 networks:
   internal:

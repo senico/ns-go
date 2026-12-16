@@ -10,10 +10,14 @@ Lightweight, modern internal network automation portal & REST API built with **F
 - **Datacenter Topology Graph**: Interactive Cytoscape.js graph combining DB + LLDP + CDP + interface-description link inference.
 - **Secret-Scrubbed AI Tools**: Standalone AI Assistant, `show run` Config Analyzer, and `pre.txt`/`post.txt` change validation with automatic credential redaction before calling an OpenAI-compatible LLM.
 
-## Quick Start (Docker)
+## Quick Start (Docker + Docker Secrets)
 ```bash
 cp .env.example .env
-# Fill in DB_URL, LLM_BASE_URL, DNAC/ACI/SSH credentials in .env
+# Populate non-sensitive URLs in .env, and create secret files in ./secrets/:
+mkdir -p secrets && chmod 700 secrets
+touch secrets/{db_url,llm_api_key,dnac_username,dnac_password,aci_username,aci_password,ssh_username,ssh_password}.txt
+chmod 600 secrets/*.txt
+
 docker compose up -d --build
 ```
 - Web UI: `http://localhost`

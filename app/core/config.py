@@ -1,13 +1,18 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_SECRETS_DIR = "/run/secrets" if Path("/run/secrets").is_dir() else None
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        secrets_dir=_SECRETS_DIR,
         extra="ignore",
     )
 
@@ -25,7 +30,7 @@ class Settings(BaseSettings):
     ENGINEER_GROUPS: str = "netops-engineers"
     VIEWER_GROUPS: str = "netops-viewers,directors"
 
-    # PostgreSQL DB (Read-Only)
+    # PostgreSQL DB (Read-Only) — loaded from /run/secrets/DB_URL in Docker
     DB_URL: str = ""
     DB_TIMEOUT_MS: int = 5000
 
@@ -46,6 +51,13 @@ class Settings(BaseSettings):
     # Read-Only Device SSH (for Gateway Traceroute)
     SSH_USERNAME: str = ""
     SSH_PASSWORD: str = ""
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _strip_secret_newlines(cls, v):
+        if isinstance(v, str):
+            return v.strip()
+        return v
 
 
 @lru_cache

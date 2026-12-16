@@ -1,10 +1,19 @@
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.core.security import scrub_secrets
 from app.main import app
 
 
 client = TestClient(app)
+
+
+def test_settings_loads_docker_secrets_and_strips_newlines(tmp_path):
+    (tmp_path / "DB_URL").write_text("postgresql+asyncpg://ro:pw@db:5432/net\n")
+    (tmp_path / "LLM_API_KEY").write_text("sk-test-123\n")
+    s = Settings(_secrets_dir=str(tmp_path))
+    assert s.DB_URL == "postgresql+asyncpg://ro:pw@db:5432/net"
+    assert s.LLM_API_KEY == "sk-test-123"
 
 
 def test_healthz_and_readyz():

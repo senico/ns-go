@@ -5,6 +5,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+secrets/*
+!secrets/.gitkeep
 .DS_Store
 dist/
 build/
