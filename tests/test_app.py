@@ -187,3 +187,17 @@ def test_path_trace_tool(monkeypatch):
     assert data["hops"][0]["hostname"] == "fw-edge01"
     assert data["hops"][1]["status"] == "slow"
     assert data["hops"][2]["status"] == "timeout"
+
+
+def test_base_connector_uses_ca_cert_path(monkeypatch):
+    from app.connectors.base import BaseConnector
+
+    monkeypatch.setenv("CA_CERT_PATH", "/etc/ssl/certs/corp-ca.crt")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        conn = BaseConnector("https://dnac.corp.internal")
+        assert conn.verify == "/etc/ssl/certs/corp-ca.crt"
+    finally:
+        get_settings.cache_clear()

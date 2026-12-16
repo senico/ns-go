@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     SSH_USERNAME: str = ""
     SSH_PASSWORD: str = ""
 
+    # Optional Corporate Root CA bundle path for internal TLS verification
+    CA_CERT_PATH: str = ""
+
     @field_validator("*", mode="before")
     @classmethod
     def _strip_secret_newlines(cls, v):
