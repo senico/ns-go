@@ -1,0 +1,6 @@
+# Replace :80 with your internal hostname (e.g. nsgo.corp.internal) for automatic TLS
+:80 {
+    reverse_proxy nsgo:8000 {
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

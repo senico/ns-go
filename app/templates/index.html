@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+<div x-data="{ tab: 'upgrade' }" class="space-y-6">
+  <!-- Navigation Tabs -->
+  <nav class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+    <button @click="tab = 'upgrade'" :class="tab === 'upgrade' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">Upgrade Readiness</button>
+    <button @click="tab = 'config'" :class="tab === 'config' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">Config Analyzer</button>
+    <button @click="tab = 'prepost'" :class="tab === 'prepost' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">AI Pre/Post Validation</button>
+    <button @click="tab = 'dnac'" :class="tab === 'dnac' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">DNAC Endpoint</button>
+    <button @click="tab = 'aci'" :class="tab === 'aci' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">ACI Ports</button>
+    <button @click="tab = 'topology'; $nextTick(() => loadTopology())" :class="tab === 'topology' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">DC Topology Graph</button>
+    <button @click="tab = 'pathtrace'" :class="tab === 'pathtrace' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">IP Path Trace</button>
+    <button @click="tab = 'ai'" :class="tab === 'ai' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'" class="px-3.5 py-2 rounded-lg text-sm font-medium transition">AI Assistant</button>
+  </nav>
+
+  <!-- 1. Upgrade Readiness -->
+  <section x-show="tab === 'upgrade'" class="grid md:grid-cols-3 gap-6">
+    <form hx-post="/ui/tools/upgrade-readiness" hx-target="#upgrade-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">Upgrade Readiness</h2>
+      <p class="text-xs text-slate-400">Queries PostgreSQL DB for model, flash space, OS target, and HA risks.</p>
+      <input type="text" name="hostname" required placeholder="Enter device hostname" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-500" />
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Run Pre-Check</button>
+    </form>
+    <div id="upgrade-result" class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Enter a hostname and click <strong>Run Pre-Check</strong>.
+    </div>
+  </section>
+
+  <!-- 2. Config Analyzer -->
+  <section x-show="tab === 'config'" class="grid md:grid-cols-2 gap-6">
+    <form hx-post="/ui/tools/config-analyzer" hx-target="#config-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">Config Analyzer (Secret-Scrubbed)</h2>
+      <p class="text-xs text-slate-400">Sensitive credentials are automatically redacted before LLM analysis.</p>
+      <textarea name="config_text" rows="10" required placeholder="Paste show running-config..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-xs focus:outline-none focus:border-emerald-500"></textarea>
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Analyze Config</button>
+    </form>
+    <div id="config-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Paste a config and click <strong>Analyze Config</strong>.
+    </div>
+  </section>
+
+  <!-- 3. AI Pre/Post Validation -->
+  <section x-show="tab === 'prepost'" class="grid md:grid-cols-2 gap-6">
+    <form hx-post="/ui/tools/pre-post" hx-target="#prepost-result" hx-encoding="multipart/form-data" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">AI Pre / Post Validation</h2>
+      <p class="text-xs text-slate-400">Upload <code>pre.txt</code> and <code>post.txt</code> snapshots for sanitized diff &amp; impact verdict.</p>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">pre.txt</label>
+        <input type="file" name="pre_file" required class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">post.txt</label>
+        <input type="file" name="post_file" required class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200" />
+      </div>
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Validate Change</button>
+    </form>
+    <div id="prepost-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Upload pre/post snapshots to run validation.
+    </div>
+  </section>
+
+  <!-- 4. DNAC Endpoint Lookup -->
+  <section x-show="tab === 'dnac'" class="grid md:grid-cols-3 gap-6">
+    <form hx-post="/ui/tools/dnac-endpoint" hx-target="#dnac-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">Catalyst Center Endpoint</h2>
+      <input type="text" name="query" required placeholder="IP, MAC, or Hostname" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm" />
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Lookup Endpoint</button>
+    </form>
+    <div id="dnac-result" class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Search by IP, MAC, or hostname.
+    </div>
+  </section>
+
+  <!-- 5. ACI Port Utilization Audit -->
+  <section x-show="tab === 'aci'" class="space-y-4">
+    <form hx-get="/ui/tools/aci-ports" hx-target="#aci-result" class="flex flex-wrap gap-3 items-center bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <input type="text" name="leaf" placeholder="Filter leaf (e.g. node-101)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm flex-1 min-w-[200px]" />
+      <select name="status" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm">
+        <option value="ALL">All Ports</option>
+        <option value="FREE">FREE Only</option>
+        <option value="RESERVED">RESERVED / Stale</option>
+        <option value="USED">USED Only</option>
+      </select>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Audit Port Utilization</button>
+    </form>
+    <div id="aci-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Click <strong>Audit Port Utilization</strong> to scan ACI leaf ports.
+    </div>
+  </section>
+
+  <!-- 6. Datacenter Topology Graph -->
+  <section x-show="tab === 'topology'" class="space-y-4">
+    <div class="flex flex-wrap gap-4 items-center bg-slate-900 border border-slate-800 rounded-xl p-4 text-sm">
+      <div>
+        <label class="text-xs text-slate-400 mr-2">Datacenter:</label>
+        <select id="topo-dc" onchange="loadTopology()" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700">
+          {% for dc in datacenters %}
+          <option value="{{ dc }}">{{ dc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <label class="flex items-center gap-1.5"><input type="checkbox" id="src-lldp" checked onchange="loadTopology()" /> LLDP</label>
+      <label class="flex items-center gap-1.5"><input type="checkbox" id="src-cdp" checked onchange="loadTopology()" /> CDP</label>
+      <label class="flex items-center gap-1.5"><input type="checkbox" id="src-desc" checked onchange="loadTopology()" /> Interface Desc</label>
+      <span id="topo-stats" class="ml-auto text-xs text-slate-400"></span>
+    </div>
+    <div class="grid md:grid-cols-4 gap-4">
+      <div id="cy" class="md:col-span-3 h-[520px] bg-slate-900 border border-slate-800 rounded-xl"></div>
+      <div id="topo-inspector" class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 space-y-2">
+        <div class="font-semibold text-sm text-white">Inspector</div>
+        <p class="text-slate-400">Click any device or link in the graph to view details.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. IP-to-IP Path Trace -->
+  <section x-show="tab === 'pathtrace'" class="space-y-4">
+    <form hx-post="/ui/tools/path-trace" hx-target="#pathtrace-result" class="grid sm:grid-cols-5 gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <input type="text" name="src_ip" required placeholder="Source IP" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm" />
+      <input type="text" name="dst_ip" required placeholder="Destination IP" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm" />
+      <input type="text" name="gateway" placeholder="Gateway (optional)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm" />
+      <input type="text" name="vrf" placeholder="VRF (optional)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm" />
+      <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Trace Path</button>
+    </form>
+    <div id="pathtrace-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Enter Source and Destination IP to trace the end-to-end path from the source gateway.
+    </div>
+  </section>
+
+  <!-- 8. Standalone AI Tool -->
+  <section x-show="tab === 'ai'" class="grid md:grid-cols-2 gap-6">
+    <form hx-post="/ui/tools/ai" hx-target="#ai-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">AI Network Assistant (Secret-Scrubbed)</h2>
+      <p class="text-xs text-slate-400">Ask a question or paste CLI/log output. Credentials are automatically redacted.</p>
+      <input type="text" name="prompt" required placeholder="What do you want to analyze?" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-emerald-500" />
+      <textarea name="context_text" rows="8" placeholder="Optional: paste logs, BGP output, or show commands..." class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-xs focus:outline-none focus:border-emerald-500"></textarea>
+      <button type="submit" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Run AI Analysis</button>
+    </form>
+    <div id="ai-result" class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-sm text-slate-400">
+      Submit a prompt or network output to run AI triage.
+    </div>
+  </section>
+</div>
+
+<script>
+let cyInstance = null;
+async function loadTopology() {
+  const dc = document.getElementById('topo-dc').value;
+  const sources = [];
+  if (document.getElementById('src-lldp').checked) sources.push('lldp');
+  if (document.getElementById('src-cdp').checked) sources.push('cdp');
+  if (document.getElementById('src-desc').checked) sources.push('description');
+  const params = new URLSearchParams({ datacenter: dc, sources: sources.join(',') });
+  const res = await fetch(`/api/tools/topology?${params}`);
+  const data = await res.json();
+  document.getElementById('topo-stats').textContent = `${data.node_count} devices · ${data.edge_count} links`;
+
+  cyInstance = cytoscape({
+    container: document.getElementById('cy'),
+    elements: data.elements,
+    layout: { name: 'breadthfirst', directed: true, padding: 30, spacingFactor: 1.4 },
+    style: [
+      {
+        selector: 'node',
+        style: {
+          'label': 'data(label)',
+          'background-color': '#10b981',
+          'color': '#f8fafc',
+          'font-size': '11px',
+          'text-valign': 'bottom',
+          'text-margin-y': 6,
+          'width': 34,
+          'height': 34
+        }
+      },
+      { selector: 'node[role="core"]', style: { 'background-color': '#3b82f6', 'shape': 'diamond' } },
+      { selector: 'node[role="firewall"]', style: { 'background-color': '#ef4444', 'shape': 'round-rectangle' } },
+      { selector: 'node[role="loadbalancer"]', style: { 'background-color': '#a855f7', 'shape': 'hexagon' } },
+      {
+        selector: 'edge',
+        style: {
+          'width': 2,
+          'line-color': '#64748b',
+          'curve-style': 'bezier',
+          'label': 'data(label)',
+          'font-size': '9px',
+          'color': '#94a3b8',
+          'text-rotation': 'autorotate'
+        }
+      },
+      { selector: 'edge[link_source="description"]', style: { 'line-style': 'dashed', 'line-color': '#f59e0b' } },
+      { selector: 'edge[link_source="cdp"]', style: { 'line-color': '#38bdf8' } }
+    ]
+  });
+
+  cyInstance.on('tap', 'node', (evt) => {
+    const d = evt.target.data();
+    document.getElementById('topo-inspector').innerHTML = `
+      <div class="font-semibold text-sm text-white">${d.label}</div>
+      <div><span class="text-slate-400">Role:</span> ${d.role}</div>
+      <div><span class="text-slate-400">Vendor:</span> ${d.vendor}</div>
+      <div><span class="text-slate-400">Model:</span> ${d.model}</div>
+      <div><span class="text-slate-400">Mgmt IP:</span> ${d.mgmt_ip}</div>
+    `;
+  });
+
+  cyInstance.on('tap', 'edge', (evt) => {
+    const d = evt.target.data();
+    document.getElementById('topo-inspector').innerHTML = `
+      <div class="font-semibold text-sm text-white">Link Detail</div>
+      <div><span class="text-slate-400">Source:</span> ${d.source} (${d.local_port})</div>
+      <div><span class="text-slate-400">Target:</span> ${d.target} (${d.remote_port})</div>
+      <div><span class="text-slate-400">Discovery:</span> ${d.link_source.toUpperCase()}</div>
+      <div><span class="text-slate-400">Status:</span> ${d.status}</div>
+    `;
+  });
+}
+</script>
+{% endblock %}
