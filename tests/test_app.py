@@ -16,6 +16,15 @@ def test_settings_loads_docker_secrets_and_strips_newlines(tmp_path):
     assert s.LLM_API_KEY == "sk-test-123"
 
 
+def test_settings_loads_local_secrets_txt_fallback(tmp_path, monkeypatch):
+    secrets_dir = tmp_path / "secrets"
+    secrets_dir.mkdir()
+    (secrets_dir / "db_url.txt").write_text("postgresql+asyncpg://ro:pw@local:5432/net\n")
+    monkeypatch.chdir(tmp_path)
+    s = Settings()
+    assert s.DB_URL == "postgresql+asyncpg://ro:pw@local:5432/net"
+
+
 def test_healthz_and_readyz():
     r = client.get("/healthz")
     assert r.status_code == 200

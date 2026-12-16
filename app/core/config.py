@@ -2,10 +2,20 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _SECRETS_DIR = "/run/secrets" if Path("/run/secrets").is_dir() else None
+_LOCAL_SECRET_FILES = (
+    "DB_URL",
+    "LLM_API_KEY",
+    "DNAC_USERNAME",
+    "DNAC_PASSWORD",
+    "ACI_USERNAME",
+    "ACI_PASSWORD",
+    "SSH_USERNAME",
+    "SSH_PASSWORD",
+)
 
 
 class Settings(BaseSettings):
@@ -58,6 +68,18 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return v.strip()
         return v
+
+    @model_validator(mode="after")
+    def _load_local_secret_files(self):
+        """For local dev outside Docker, fall back to ./secrets/<field_lower>.txt if unset."""
+        local_dir = Path("secrets")
+        if _SECRETS_DIR is None and local_dir.is_dir():
+            for field in _LOCAL_SECRET_FILES:
+                if not getattr(self, field):
+                    secret_path = local_dir / f"{field.lower()}.txt"
+                    if secret_path.is_file():
+                        setattr(self, field, secret_path.read_text(encoding="utf-8").strip())
+        return self
 
 
 @lru_cache
